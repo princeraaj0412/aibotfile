@@ -1,0 +1,8 @@
+.aiyas-admin-wrap .aiyas-card { background:#fff; border:1px solid #e2e2e2; border-radius:10px; padding:16px; margin:16px 0; }
+.aiyas-admin-wrap .aiyas-card h2 { margin-top:0; }
+.aiyas-admin-wrap #aiyas-event-generator,
+.aiyas-admin-wrap #aiyas-blog-generator { display:grid; gap:8px; max-width:650px; }
+.aiyas-admin-wrap .status { display:inline-block; padding:2px 8px; border-radius:10px; font-size:12px; }
+.status-new { background:#e7f5ff; color:#1c3c70; }
+.status-contacted { background:#fff4d6; color:#6e4f0f; }
+.status-converted { background:#d9fbe4; color:#0f5132; }
