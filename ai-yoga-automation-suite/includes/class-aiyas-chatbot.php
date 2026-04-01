@@ -31,6 +31,7 @@ class AIYAS_Chatbot {
 
         wp_localize_script('aiyas-chatbot', 'AIYAS_CHATBOT', [
             'restUrl' => esc_url_raw(rest_url('aiyas/v1/chat')),
+            'leadUrl' => esc_url_raw(rest_url('aiyas/v1/lead')),
             'nonce'   => wp_create_nonce('wp_rest'),
             'lang'    => $this->settings->get('language', 'en'),
         ]);
@@ -78,7 +79,10 @@ class AIYAS_Chatbot {
     public function handle_chat(WP_REST_Request $request) {
         $message = sanitize_text_field((string) $request->get_param('message'));
         if (empty($message)) {
-            return new WP_REST_Response(['error' => __('Message is required.', 'ai-yoga-automation-suite')], 400);
+            return new WP_REST_Response([
+                'success' => false,
+                'error'   => __('Message is required.', 'ai-yoga-automation-suite'),
+            ], 400);
         }
 
         $prompt = $this->settings->get('chatbot_prompt');
@@ -88,10 +92,16 @@ class AIYAS_Chatbot {
         ]);
 
         if (is_wp_error($result)) {
-            return new WP_REST_Response(['error' => $result->get_error_message()], 500);
+            return new WP_REST_Response([
+                'success' => false,
+                'error'   => $result->get_error_message(),
+            ], 500);
         }
 
-        return new WP_REST_Response(['reply' => wp_kses_post($result)], 200);
+        return new WP_REST_Response([
+            'success' => true,
+            'reply'   => wp_kses_post($result),
+        ], 200);
     }
 
     public function handle_lead(WP_REST_Request $request) {
@@ -105,12 +115,32 @@ class AIYAS_Chatbot {
         ];
 
         if (empty($lead['name']) || empty($lead['email'])) {
-            return new WP_REST_Response(['error' => __('Name and email are required.', 'ai-yoga-automation-suite')], 400);
+            return new WP_REST_Response([
+                'success' => false,
+                'error'   => __('Name and email are required.', 'ai-yoga-automation-suite'),
+            ], 400);
+        }
+
+        if (! is_email($lead['email'])) {
+            return new WP_REST_Response([
+                'success' => false,
+                'error'   => __('Please enter a valid email.', 'ai-yoga-automation-suite'),
+            ], 400);
         }
 
         $lead_id = $this->leads->insert_lead($lead);
+        if (! $lead_id) {
+            return new WP_REST_Response([
+                'success' => false,
+                'error'   => __('Unable to store lead details. Please try again.', 'ai-yoga-automation-suite'),
+            ], 500);
+        }
+
         do_action('aiyas_lead_captured', $lead, ['course' => sanitize_text_field((string) $request->get_param('course'))]);
 
-        return new WP_REST_Response(['success' => (bool) $lead_id], 200);
+        return new WP_REST_Response([
+            'success' => true,
+            'message' => __('Thanks! Your details were saved.', 'ai-yoga-automation-suite'),
+        ], 200);
     }
 }
